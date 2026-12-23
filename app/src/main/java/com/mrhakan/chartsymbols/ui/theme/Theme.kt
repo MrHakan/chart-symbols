@@ -1,59 +1,108 @@
 package com.mrhakan.chartsymbols.ui.theme
 
+import android.app.Activity
+import android.graphics.Typeface
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.WindowCompat
+import com.mrhakan.chartsymbols.R
+import com.mrhakan.chartsymbols.study.Palette
 
-private val Ocean = Color(0xFF0E7490)
-private val DeepOcean = Color(0xFF0B3B50)
-private val Sky = Color(0xFFE3F4F7)
-private val Coral = Color(0xFFE76F51)
-private val Sand = Color(0xFFFFF7E7)
-private val Ink = Color(0xFF173042)
-
-private val LightColors = lightColorScheme(
-    primary = Ocean,
-    onPrimary = Color.White,
-    primaryContainer = Sky,
-    onPrimaryContainer = DeepOcean,
-    secondary = Coral,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFE1D8),
-    onSecondaryContainer = Color(0xFF5B1C0F),
-    tertiary = Color(0xFF6B5B95),
-    background = Color(0xFFF7F9FC),
-    surface = Color.White,
-    onSurface = Ink,
-    surfaceVariant = Color(0xFFE9EFF4),
-    onSurfaceVariant = Color(0xFF536571)
+val Archivo = FontFamily(
+    Font(R.font.archivo_regular, FontWeight.Normal),
+    Font(R.font.archivo_semibold, FontWeight.SemiBold),
+    Font(R.font.archivo_bold, FontWeight.Bold),
+    Font(R.font.archivo_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.archivo_semibold_italic, FontWeight.SemiBold, FontStyle.Italic)
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF72D0DC),
-    onPrimary = Color(0xFF00363D),
-    primaryContainer = Color(0xFF004F58),
-    onPrimaryContainer = Color(0xFF9CF0F8),
-    secondary = Color(0xFFFFB5A1),
-    onSecondary = Color(0xFF571F14),
-    background = Color(0xFF0E171D),
-    surface = Color(0xFF15232B),
-    onSurface = Color(0xFFE2F1F7),
-    surfaceVariant = Color(0xFF39484F),
-    onSurfaceVariant = Color(0xFFBECBD0)
+/** Wide capitals, like the title block of a chart. */
+val ArchivoWide = FontFamily(Font(R.font.archivo_wide_bold, FontWeight.Bold))
+
+/** Typefaces for lettering that is drawn into charts and symbols. */
+@Immutable
+class Lettering(val upright: Typeface, val uprightBold: Typeface, val sloping: Typeface, val slopingBold: Typeface)
+
+val LocalChartColors = staticCompositionLocalOf { DayColors }
+val LocalLettering = staticCompositionLocalOf<Lettering> { error("No lettering") }
+
+object Chart {
+    val colors: ChartColors @Composable get() = LocalChartColors.current
+}
+
+private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, family: FontFamily = Archivo, spacing: Float = 0f) =
+    TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing.sp)
+
+private val Type = Typography(
+    displaySmall = style(34, 38, FontWeight.Bold, ArchivoWide),
+    headlineMedium = style(24, 29, FontWeight.Bold),
+    headlineSmall = style(20, 25, FontWeight.SemiBold),
+    titleLarge = style(18, 23, FontWeight.SemiBold),
+    titleMedium = style(16, 21, FontWeight.SemiBold),
+    titleSmall = style(14, 18, FontWeight.SemiBold),
+    bodyLarge = style(17, 25),
+    bodyMedium = style(15, 21),
+    bodySmall = style(13, 18),
+    labelLarge = style(16, 20, FontWeight.SemiBold),
+    labelMedium = style(13, 16, FontWeight.SemiBold),
+    labelSmall = style(12, 14, FontWeight.SemiBold)
 )
 
 @Composable
-fun ChartSymbolsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = Typography(),
-        content = content
+fun ChartTheme(palette: Palette, content: @Composable () -> Unit) {
+    val colors = when (palette) {
+        Palette.SYSTEM -> if (isSystemInDarkTheme()) DuskColors else DayColors
+        Palette.DAY -> DayColors
+        Palette.DUSK -> DuskColors
+        Palette.NIGHT -> NightColors
+    }
+    val context = LocalContext.current
+    val lettering = remember(context) {
+        fun face(id: Int) = ResourcesCompat.getFont(context, id) ?: Typeface.SANS_SERIF
+        Lettering(face(R.font.archivo_regular), face(R.font.archivo_bold), face(R.font.archivo_italic), face(R.font.archivo_semibold_italic))
+    }
+    // The palette is chosen in the app, so the system bar icons follow it rather than the system theme.
+    val view = LocalView.current
+    val activity = context as? Activity
+    if (activity != null) SideEffect {
+        WindowCompat.getInsetsController(activity.window, view).apply { isAppearanceLightStatusBars = !colors.dark; isAppearanceLightNavigationBars = !colors.dark }
+    }
+    val base = if (colors.dark) darkColorScheme() else lightColorScheme()
+    val scheme = base.copy(
+        primary = colors.accent, onPrimary = colors.onAccent, primaryContainer = colors.wash, onPrimaryContainer = colors.ink,
+        secondary = colors.ink, onSecondary = colors.paper, secondaryContainer = colors.wash, onSecondaryContainer = colors.ink,
+        background = colors.wash, onBackground = colors.ink, surface = colors.paper, onSurface = colors.ink,
+        surfaceVariant = colors.wash, onSurfaceVariant = colors.quiet, surfaceTint = Color.Transparent,
+        surfaceContainer = colors.paper, surfaceContainerHigh = colors.paper, surfaceContainerLow = colors.paper,
+        outline = colors.quiet, outlineVariant = colors.rule, error = colors.wrong
     )
+    CompositionLocalProvider(LocalChartColors provides colors, LocalLettering provides lettering) {
+        MaterialTheme(
+            colorScheme = scheme, typography = Type,
+            shapes = Shapes(extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(8.dp), large = RoundedCornerShape(10.dp)),
+            content = content
+        )
+    }
 }

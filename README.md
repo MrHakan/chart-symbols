@@ -1,67 +1,82 @@
 # Chart Symbols
 
-[![Downloads](https://img.shields.io/github/downloads/MrHakan/chart-symbols/total?style=for-the-badge&logo=github&label=downloads&color=0ea5e9)](https://github.com/MrHakan/chart-symbols/releases)
-[![Latest release](https://img.shields.io/github/v/release/MrHakan/chart-symbols?style=for-the-badge&include_prereleases&label=release&color=1f2937)](https://github.com/MrHakan/chart-symbols/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MrHakan/chart-symbols/total?style=for-the-badge&logo=github&label=downloads&color=a3217f)](https://github.com/MrHakan/chart-symbols/releases)
+[![Latest release](https://img.shields.io/github/v/release/MrHakan/chart-symbols?style=for-the-badge&include_prereleases&label=release&color=15191c)](https://github.com/MrHakan/chart-symbols/releases/latest)
 
-Android-first visual learning app for nautical chart symbols.
+Learn the symbols on nautical charts, on Android, offline. 242 symbols in Turkish and English: the paper chart
+in the order of INT 1, and the ECDIS display as a set of its own.
 
-The first full catalogue release focuses on a fast, offline-friendly learning loop:
+| My survey | Practice chart | Test | Card |
+|---|---|---|---|
+| ![Home screen with a chart of what has been learned](docs/today.webp) | ![An invented bay with symbols to find](docs/chart.webp) | ![A test question with four symbols](docs/quiz.webp) | ![The card of the east cardinal mark](docs/card.webp) |
 
-- visual symbol cards with Turkish explanations and English terminology;
-- search and category filters;
-- detail pages with meaning, recognition cues and memory tips;
-- an **Ezberle** tab that presents the supplied `Ezberlenecek.pdf` study sheet as
-  four decks, in the sheet's own order: seabed abbreviations (14), chart symbols
-  and meanings (28), Admiralty DANGERS (16) and Admiralty LIMITS (7);
-- hand-written recognition cues and memory tips on all 65 study-sheet cards,
-  instead of generated placeholder text;
-- a randomised multiple-choice visual quiz that can be scoped to a single deck,
-  with distractors drawn from the same category;
-- progress feedback for discovered cards;
-- 220 catalogue cards across general chart information, topography, hydrography,
-  depths, navigation aids, hazards, areas, routes, ports and services;
-- the supplied `Ezberlenecek.pdf` study sheet's seabed abbreviations and
-  danger/limits symbols, including `Rk`, `Wk`, `Obstn`, `Mast`, `S/M` and `Wd`;
-- a GitHub Actions workflow for debug builds and `android-v*` releases.
+**For learning only, not for navigation.**
 
-The app now uses original vector redraws in the visual language of paper nautical charts: black construction lines, magenta aids/restrictions and blue bathymetry. The supplied `Ezberlenecek.pdf` is used as a study reference for the added abbreviations and symbol variants; its page images are not bundled as raster assets. These cards are designed for visual learning and are not official IHO/UKHO reproductions or navigation-safe chart data. They must not replace a current chart, official INT 1/Chart 1 publication, notices to mariners, or the vessel's procedures.
+## What it does
 
-## Symbol source and licensing note
+- **My survey.** The home screen is a chart of what you know. Every symbol has a fixed position. Symbols you have not
+  met are land; as you learn, the sea comes in and gets deeper. Coastline and contours are computed from your progress.
+- **Studying.** Spaced repetition: a symbol you know comes back after 1, 3, 7, 16, 35 and 90 days, one you miss comes back
+  a few cards later. New symbols start with the study sheet unless you choose otherwise.
+- **Study sheet.** The four lists of `Ezberlenecek.pdf` (14 seabed abbreviations, 28 symbols, 16 Admiralty dangers,
+  7 Admiralty limits). Symbols that appear on two lists are one card.
+- **Test, 60 seconds, find on the chart.** Wrong options come from the symbols most often confused with the right one.
+  On the practice chart the symbols stand where they would in real life.
+- **Lights blink.** Light and buoy cards show their character in real time.
+- **Day, dusk and night** palettes, as on an ECDIS.
+- No account, no network, no permissions. Progress is stored on the phone and included in Android's backup.
 
-The names, meanings and visual conventions are reviewed against the official IHO standards page and the U.S. Office of Coast Survey's U.S. Chart No. 1 reference. The repository does not copy pages, scans or graphic assets from IHO/UKHO publications. Exact official IHO/UKHO artwork requires permission from the relevant rights holder.
+## The drawings
 
-- IHO standards and publications: <https://iho.int/en/standards-and-specifications>
-- U.S. Chart No. 1 reference: <https://nauticalcharts.noaa.gov/publications/us-chart-1.html>
-- NOAA chart-symbol FAQ and public-domain historical-chart note: <https://nauticalcharts.noaa.gov/learn/faq.html>
-- User-supplied study reference: `Ezberlenecek.pdf` (not redistributed by the app)
+Every symbol is an original vector drawing made for this app from a small drawing vocabulary (`art/ArtBuilder.kt`).
+Numbers, shapes and meanings follow IHO INT 1 and were checked against NOAA's public
+[U.S. Chart No. 1](https://nauticalcharts.noaa.gov/publications/us-chart-1.html). They are not official IHO, UKHO or SHOD artwork, and
+the PDF study sheet is not redistributed. Check the current official publication before relying on a detail.
 
-## Run locally
+Symbol names follow the INT 1 lettering rule: water features and anything afloat are set in sloping type, fixed things upright.
 
-```bash
-./gradlew assembleDebug
-adb install app/build/outputs/apk/debug/app-debug.apk
+## Build
+
+```sh
+./gradlew assembleDebug                      # app/build/outputs/apk/debug
+./gradlew testDebugUnitTest lintDebug        # logic, catalogue checks and a walk through all screens
 ```
 
-The project uses native Android with Kotlin and Jetpack Compose:
+Needs JDK 17 and the Android SDK (compile SDK 35, min SDK 26). The tests also write three things worth looking at:
 
-- min SDK: 26
-- target/compile SDK: 35
-- Java/Kotlin target: 17
-- package: `com.mrhakan.chartsymbols`
+- `app/build/symbols.html`: contact sheet of every drawing
+- `app/build/practice.html`: the practice chart with its touch areas
+- `app/build/screens/`: a picture of each screen
 
-## Release workflow
+### Where things are
 
-Pushing a tag such as `android-v0.4.0` builds a release APK and AAB and creates a GitHub release. The configured bootstrap can also be triggered by a `[release]` commit on `main`; after that, normal `android-v*` tags remain the preferred release path. The current build uses the debug signing key for sideloadable builds; a private upload key should be wired through repository secrets before Play Store distribution.
+| Package | Contents |
+|---|---|
+| `art` | Drawing vocabulary: inks, paths, lettering and recurring parts such as danger rings, buoys and flares |
+| `catalog` | The symbols by INT 1 section, study sheet lists, search |
+| `study` | Repetition schedule, sessions, tests, look-alikes |
+| `chart` | The knowledge survey (interpolation and contours) and the practice chart |
+| `store` | Saved progress, one JSON file |
+| `ui` | Palettes, texts in both languages, screens |
 
-## Content roadmap
+To add a symbol, add one `sym(...)` call to its section file. Tests check that its drawing is not used twice, that its name is unique
+and that it is written in both languages.
 
-1. Add spaced repetition, starred cards and per-deck progress.
-2. Add a full-screen “identify the symbol” mode and timed deck mode.
-3. Add English/Turkish language selection and offline content versioning.
-4. Add a separately labelled S-52/S-100 ECDIS presentation deck.
+## Release
 
-## Reference
+Push a tag such as `android-v1.0.0`. The workflow tests, builds a signed APK and AAB and attaches them to a GitHub release.
+The version code is derived from the tag, so each release installs over the one before.
 
-The content model is designed around the IHO S-4 associated INT 1 publication family. Check the current official publication and local chart authority before finalizing educational content:
+That only works with a permanent signing key. Up to 0.5.0 each release was signed with a throwaway key, so those versions have to be
+uninstalled once. Create a key and keep it safe:
 
-<https://iho.int/en/standards-and-specifications>
+```sh
+keytool -genkeypair -v -keystore release.jks -alias chart-symbols -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then add four repository secrets: `KEYSTORE_BASE64` (output of `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+Without them the workflow warns and falls back to a throwaway key.
+
+## License
+
+See [LICENSE](LICENSE). The Archivo typeface is under the SIL Open Font License, see [licenses/Archivo-OFL.txt](licenses/Archivo-OFL.txt).
